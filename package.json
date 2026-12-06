@@ -1,0 +1,11 @@
+{
+  "name":"syncvibe","version":"0.1.0","type":"module","license":"MIT",
+  "description":"Replicated documents and live queries for VibeLang",
+  "repository":"github:roninjin10/syncvibe","engines":{"node":">=24"},
+  "bin":{"syncvibe":"bin/syncvibe.mjs"},
+  "exports":{".":"./src/runtime.js","./sqlite":"./src/sqlite.js","./lower":"./src/lower.mjs"},
+  "files":["src","bin","examples","SKILL.md","docs/language.md"],
+  "scripts":{"build":"node bin/syncvibe.mjs build examples/*.sync","check":"node bin/syncvibe.mjs check examples/*.sync","verify":"node bin/syncvibe.mjs verify examples/*.sync","test":"node --test test/*.test.mjs","evidence":"node test/browser.mjs"},
+  "dependencies":{"vibelang":"0.0.16","vibelang-runtime":"0.0.16","effect":"4.2.0","esbuild":"0.28.2","typescript":"6.0.3"},
+  "devDependencies":{"playwright":"1.65.2","prettier":"3","@types/node":"24"}
+}
