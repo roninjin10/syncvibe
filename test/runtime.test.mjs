@@ -89,3 +89,17 @@ test("Effect subscription and optimistic latency", async () => {
   console.log("in-memory inc p99 ms", p99);
   assert.ok(p99 < 1);
 });
+test("rollback restores observed tags and remote deliveries invalidate local context", () => {
+  const a = make("a"),
+    b = make("b");
+  send(a, "write$m", "first");
+  const p = send(a, "write$m", "second");
+  a.reject(p);
+  send(a, "write$m", "third");
+  assert.deepEqual(a.read().m, ["third"]);
+  a.receive([send(b, "write$m", "sibling")]);
+  send(a, "write$m", "final");
+  b.receive(a.history().reverse());
+  assert.deepEqual(b.read().m, ["final"]);
+  assert.throws(() => send(a, "set$t", NaN));
+});

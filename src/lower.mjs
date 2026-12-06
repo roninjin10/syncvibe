@@ -20,6 +20,14 @@ function mask(source) {
   let depth = 0;
   for (let token; (token = scanner.scan()) !== ts.SyntaxKind.EndOfFileToken;) {
     const k = ts.SyntaxKind;
+    // A slash in expression position can introduce a regex containing braces.
+    if (
+      token === k.SlashToken &&
+      /(?:^|[=(:,!&|?;\[]|\breturn)\s*$/.test(
+        source.slice(0, scanner.getTokenPos()),
+      )
+    )
+      token = scanner.reScanSlashToken();
     if (token === k.OpenBraceToken) depth++;
     if (token === k.CloseBraceToken) {
       if (templates.at(-1) === depth) {
@@ -31,6 +39,7 @@ function mask(source) {
       templates.push(depth);
     if (
       [
+        k.RegularExpressionLiteral,
         k.SingleLineCommentTrivia,
         k.MultiLineCommentTrivia,
         k.StringLiteral,
@@ -223,9 +232,16 @@ export function lower({ source }) {
       continue;
     }
     if (kind === "mutation" || kind === "merge") {
-      for (let j = i; j <= end; j++)
-        if (/\b(?:Date\s*\.\s*now|Math\s*\.\s*random)\s*\(/.test(masked[j]))
-          fail(j, 5, "Inject clock or entropy as input");
+      const body = masked.slice(i, end + 1).join("\n");
+      for (const match of body.matchAll(
+        /\b(?:Date\s*\.\s*now|Math\s*\.\s*random)\s*\(/g,
+      )) {
+        fail(
+          i + body.slice(0, match.index).split("\n").length - 1,
+          5,
+          "Inject clock or entropy as input",
+        );
+      }
     }
     if (kind === "merge") {
       emit(i, "export function " + head.slice(6), head.slice(6));
@@ -261,12 +277,18 @@ export function lower({ source }) {
     }
     emit(
       i,
-      "export function " + name + "(" + args + "): " + n + "Op {",
+      "export function " +
+        name +
+        "(" +
+        args +
+        "): Exclude<" +
+        n +
+        'Op, { _tag: "Reject" | `init${string}` }> {',
       name,
       args,
     );
     for (let j = i + 1; j < end; j++) {
-      if (!/^\s*return\b/.test(masked[j])) continue;
+      if (!/\breturn\b/.test(masked[j])) continue;
       const m = lines[j].match(
         /^\s*return\s+(\w+)\(\s*(["'])(\w+)\2\s*,\s*(.+)\)\s*;?\s*(?:\/\/.*)?$/,
       );

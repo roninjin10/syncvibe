@@ -87,6 +87,19 @@ function project(spec, log) {
     }),
   );
 }
+// SQLite and worker serialization must preserve the same packet.
+function assertJSON(value) {
+  if (
+    value === null ||
+    typeof value === "boolean" ||
+    typeof value === "string" ||
+    Number.isFinite(value)
+  )
+    return;
+  if (typeof value !== "object") throw Error("Non-JSON operation");
+  for (const v of Array.isArray(value) ? value : Object.values(value))
+    assertJSON(v);
+}
 const nat = (n) => Number.isSafeInteger(n) && n >= 0;
 export function replica(
   spec,
@@ -94,16 +107,18 @@ export function replica(
   { clock = Date.now, store, validate = () => true } = {},
 ) {
   if (!nodeId) throw Error("Missing node id");
+  const context = new Map();
   const index = new Map(),
     listeners = new Set();
   let ts = 0,
     counter = 0;
   const sorted = () => [...index.values()].sort(order);
   const read = () => structuredClone(project(spec, sorted()));
-  function receive(batch, replay = false) {
+  function receive(batch, replay = false, local = false) {
     const fresh = new Map();
     for (const input of batch) {
       const p = canonical(input);
+      assertJSON(p);
       if (
         !validate(p) ||
         !nat(p.ts) ||
@@ -139,6 +154,17 @@ export function replica(
     if (!replay) store?.append([...fresh.values()]);
     for (const [id, p] of fresh) {
       index.set(id, p);
+      const [kind, key] = unpack(p);
+      if (kind === "Reject") {
+        context.clear();
+      } else if (context.has(key)) {
+        const active = context.get(key);
+        if (!local) context.delete(key);
+        else {
+          for (const tag of p.seen) active.delete(tag);
+          if (["write", "init", "add"].includes(kind)) active.set(id, p);
+        }
+      }
       if (p.ts > ts) {
         ts = p.ts;
         counter = p.counter;
@@ -154,7 +180,18 @@ export function replica(
     const [kind, field] = unpack({ op });
     const seen = [];
     if (["remove", "write", "init"].includes(kind)) {
-      for (const p of live(sorted())) {
+      if (!context.has(field))
+        context.set(
+          field,
+          new Map(
+            live(sorted())
+              .filter(
+                (p) => unpack(p)[1] === field && unpack(p)[0] !== "remove",
+              )
+              .map((p) => [dot(p), p]),
+          ),
+        );
+      for (const p of context.get(field).values()) {
         const [k, f] = unpack(p);
         if (f !== field) continue;
         if (kind === "init") throw Error("Immutable field already initialized");
@@ -173,7 +210,7 @@ export function replica(
       seen,
       op,
     };
-    receive([packet]);
+    receive([packet], false, true);
     return structuredClone(packet);
   }
   return {

@@ -51,3 +51,11 @@ test("plain Vibe is unchanged and every segment copies its source", () => {
     assert.deepEqual(lower({ source }), r);
   }
 });
+test("regular expressions and multiline ambient calls", () => {
+  const r = lower({
+    source:
+      "const brace = /{/\nmerge f(): number {\n  return Date\n   .now()\n}\n",
+  });
+  assert.equal(r.diagnostics[0].line, 3);
+  assert.equal(r.diagnostics[0].code, "SY1005");
+});
