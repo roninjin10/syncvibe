@@ -1,0 +1,25 @@
+document Cart {
+  owner: immutable string
+  quantities: counter
+  items: orSet<string>
+  coupon: lww string
+}
+mutation addItem(item: string) on Cart {
+  return add("items", item)
+}
+mutation removeItem(item: string) on Cart {
+  return remove("items", item)
+}
+mutation increase(by: number) on Cart {
+  return inc("quantities", by)
+}
+mutation decrease(by: number) on Cart {
+  return dec("quantities", by)
+}
+mutation discount(code: string) on Cart {
+  return set("coupon", code)
+}
+query quantity() on Cart -> number {
+  return state.quantities
+}
+sync CartSync on Cart {}

@@ -1,0 +1,36 @@
+export schema Status = "Backlog" | "In progress" | "Done"
+document Issue {
+  id: key string
+  title: lww string
+  status: lww Status
+  votes: counter
+  labels: orSet<string>
+  assignee: mvRegister<string>
+}
+mutation rename(title: string) on Issue {
+  return set("title", title)
+}
+mutation move(status: Status) on Issue {
+  return set("status", status)
+}
+mutation vote(by: number) on Issue {
+  return inc("votes", by)
+}
+mutation label(tag: string) on Issue {
+  return add("labels", tag)
+}
+mutation unlabel(tag: string) on Issue {
+  return remove("labels", tag)
+}
+mutation assign(person: string) on Issue {
+  return write("assignee", person)
+}
+query board() on Issue -> Issue {
+  return state
+}
+data Choice { Unassigned; Single { name: string }; Siblings { names: readonly string[] } }
+merge display(names: readonly string[]): string {
+  const choice: Choice = names.length === 0 ? Choice.Unassigned() : names.length === 1 ? Choice.Single({name:names[0]}) : Choice.Siblings({names})
+  return match (choice) { when { _tag: "Unassigned" }: "Unassigned"; when { _tag: "Single", let name }: name; when { _tag: "Siblings", names: let people }: people.join(" + "); }
+}
+sync IssueSync on Issue {}
