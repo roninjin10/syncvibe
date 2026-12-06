@@ -1,0 +1,14 @@
+document Issue {
+  id: immutable string
+  title: lww string
+  votes: counter
+}
+mutation reset() on Issue {
+  return set("votes", 0)
+}
+mutation edit() on Issue {
+  return inc("title", 1)
+}
+mutation overwrite() on Issue {
+  return set("id", "new")
+}

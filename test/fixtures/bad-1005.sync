@@ -1,0 +1,9 @@
+document Issue {
+  votes: counter
+}
+mutation vote() on Issue {
+  return inc("votes", Date.now())
+}
+merge choose(): number {
+  return Math.random()
+}

@@ -1,0 +1,9 @@
+document Issue {
+  votes: counter
+}
+mutation clash() on Issue {
+  return inc("votes", 1)
+}
+query clash() on Issue -> number {
+  return state.votes
+}

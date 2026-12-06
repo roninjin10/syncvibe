@@ -1,0 +1,7 @@
+document Issue {
+  title: lww string
+}
+mutation rename() on Issue {
+  return set("title", 42)
+}
+const wrong: number = "wrong"
