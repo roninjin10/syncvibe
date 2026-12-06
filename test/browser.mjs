@@ -1,0 +1,88 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+fs.mkdirSync("docs/evidence", { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 920 },
+    deviceScaleFactor: 2,
+  });
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") {
+      errors.push(m.text());
+      console.error(m.text());
+    }
+  });
+  page.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.error(e);
+  });
+  await page.goto(
+    new URL("../dist/examples/kanban.sync.html", import.meta.url).href,
+  );
+  const panes = page.locator("article"),
+    a = panes.first(),
+    b = panes.last();
+  const snapshots = () =>
+    panes.evaluateAll((nodes) =>
+      nodes.map((n) => JSON.parse(n.dataset.snapshot)),
+    );
+  const shot = (name) =>
+    page.screenshot({ path: "docs/evidence/" + name + ".png", fullPage: true });
+  for (const p of [a, b]) await p.getByLabel("Toggle offline").click();
+  assert.equal(await page.locator(".off").count(), 2);
+  await page.context().setOffline(true);
+  async function enter(p, label, value) {
+    const el = p.getByLabel(label);
+    await el.fill(value);
+    await el.press("Enter");
+  }
+  await enter(a, "Title", "Polish offline onboarding");
+  await a.getByText("+1", { exact: true }).click();
+  await a.getByText("Mobile ×").click();
+  await enter(a, "Add label", "UX");
+  await a.getByText("Assign me").click();
+  await enter(b, "Title", "Launch offline mode");
+  await b.getByText("+3", { exact: true }).click();
+  await b.getByText("Design ×").click();
+  await enter(b, "Add label", "Mobile");
+  await enter(b, "Add label", "Beta");
+  await b.getByText("Assign me").click();
+  const diverged = await snapshots();
+  console.log("offline", diverged);
+  assert.deepEqual(
+    diverged.map((x) => [x.title, x.votes, x.labels]),
+    [
+      ["Polish offline onboarding", 1, ["Design", "UX"]],
+      ["Launch offline mode", 3, ["Beta", "Mobile"]],
+    ],
+  );
+  await page.mouse.move(0, 0);
+  await shot("offline-diverged");
+  await page.context().setOffline(false);
+  await page.getByText("Reconnect & Sync").click();
+  const joined = await snapshots();
+  console.log("healed", joined, "console errors", errors.length);
+  assert.deepEqual(joined[0], joined[1]);
+  assert.deepEqual(joined[0], {
+    title: "Launch offline mode",
+    votes: 4,
+    labels: ["Beta", "Mobile", "UX"],
+    assignee: ["Ada", "Ben"],
+    status: "In progress",
+  });
+  assert.equal(await page.locator(".off").count(), 0);
+  await page.mouse.move(0, 0);
+  await shot("converged");
+  await a.getByText("Assign me").click();
+  assert.deepEqual(
+    (await snapshots()).map((x) => x.assignee),
+    [["Ada"], ["Ada"]],
+  );
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}
