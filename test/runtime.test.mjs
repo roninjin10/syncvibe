@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { replica, merge } from "syncvibe";
+import { sqlite } from "syncvibe/sqlite";
+import { Effect, Stream } from "effect";
+import { mkdtempSync, rmSync } from "node:fs";
+const make = (id, store) =>
+  replica(
+    { v: "counter", t: "lww", s: "orSet", m: "mvRegister", i: "immutable" },
+    id,
+    { clock: () => 1, store },
+  );
+const send = (r, _tag, value) => r.apply({ _tag, value });
+test("observed tags survive reordering, sibling writes, reversal and clock skew", () => {
+  const a = make("a"),
+    b = make("b");
+  send(a, "add$s", "x");
+  b.receive(a.history());
+  send(a, "remove$s", "x");
+  send(b, "add$s", "x");
+  send(a, "write$m", "one");
+  send(b, "write$m", "two");
+  send(a, "inc$v", 4);
+  const p = send(b, "dec$v", 2);
+  a.receive([...b.history().reverse(), p]);
+  b.receive(a.history());
+  assert.deepEqual(a.read(), {
+    s: ["x"],
+    m: ["one", "two"],
+    v: 2,
+    t: undefined,
+    i: undefined,
+  });
+  send(a, "write$m", "both");
+  a.reject(p);
+  b.receive(a.history());
+  assert.deepEqual(b.read().m, ["both"]);
+  assert.equal(b.read().v, 4);
+  const c = make("c");
+  c.receive(b.history().reverse());
+  assert.deepEqual(c.read(), a.read());
+  assert.deepEqual(merge(a.history(), b.history()), a.history());
+  send(a, "init$i", "abc");
+  assert.throws(() => send(a, "init$i", "other"));
+  a.receive([{ ...p, ts: 999 }]);
+  assert.equal(send(a, "set$t", "after").ts, 999);
+});
+test("SQLite restart, isolation and durable rollback", (t) => {
+  const dir = mkdtempSync("/tmp/sync-");
+  t.after(() => rmSync(dir, { recursive: true }));
+  const open = (id = "1") => sqlite(dir + "/ops.db", id);
+  let store = open(),
+    a = make("a", store);
+  const p = send(a, "inc$v", 10);
+  send(a, "set$t", "offline");
+  store.close();
+  store = open();
+  const b = make("a", store);
+  assert.deepEqual(b.history(), a.history());
+  b.reject(p);
+  store.close();
+  store = open();
+  assert.equal(make("a", store).read().v, 0);
+  store.close();
+  store = open("2");
+  assert.deepEqual(store.load(), []);
+  store.close();
+  assert.throws(() => send(a, "inc$v", 1));
+  assert.equal(a.read().v, 10);
+});
+test("Effect subscription and optimistic latency", async () => {
+  const a = make("a");
+  const values = Effect.runPromise(
+    Stream.runCollect(a.changes().pipe(Stream.take(2))),
+  );
+  await new Promise((r) => setTimeout(r, 10));
+  send(a, "inc$v", 1);
+  assert.deepEqual(
+    Array.from(await values, (v) => v.v),
+    [0, 1],
+  );
+  const samples = [];
+  for (let i = 0; i < 1000; i++) {
+    let t = performance.now();
+    send(a, "inc$v", 1);
+    samples.push(performance.now() - t);
+  }
+  const p99 = samples.sort((a, b) => a - b)[990];
+  console.log("in-memory inc p99 ms", p99);
+  assert.ok(p99 < 1);
+});
