@@ -1,0 +1,80 @@
+# SyncVibe
+
+[![CI](https://github.com/roninjin10/syncvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/syncvibe/actions/workflows/ci.yml)
+
+Write a replicated document in VibeLang. Choose how each field merges, apply edits offline, then exchange operation histories in any order. SyncVibe compiles `.sync` modules with VibeLang 0.0.16 and Effect 4.2.0.
+
+```ts
+document Issue {
+  title: lww string
+  votes: counter
+  labels: orSet<string>
+  assignee: mvRegister<string>
+}
+mutation vote(by: number) on Issue {
+  return inc("votes", by)
+}
+query score() on Issue -> number {
+  return state.votes
+}
+sync IssueSync on Issue {}
+```
+
+## Try the board
+
+Use Node 24 in a development environment.
+
+```sh
+npm ci
+npm run check
+npm run build
+npx playwright install chromium
+node bin/syncvibe.mjs demo examples/kanban.sync
+```
+
+Open `dist/examples/kanban.sync.html` directly. The self-contained page runs two independent in-memory replicas. Click **Online** on both to disconnect them. Press Enter to commit a title, vote on each side and click a label to remove it. **Reconnect & Sync** exchanges the logs. Reloading resets the experiment.
+
+### During the partition
+
+Ada votes once and removes Mobile. Ben votes three times, removes Design and adds Mobile again. Both edit the title and claim the issue.
+
+![Two offline clients with different titles, votes, labels and assignees](docs/evidence/offline-diverged.png)
+
+### After reconnection
+
+Ben's later title wins. The four votes survive, as does the concurrent Mobile add. Both assignments remain visible until someone clicks **Assign me** again.
+
+![Two connected clients with identical snapshots and 15 operations each](docs/evidence/converged.png)
+
+## Use a durable replica
+
+```js
+import { openIssue, vote } from "./dist/examples/kanban.sync.js"
+import { sqlite } from "syncvibe/sqlite"
+
+const store = sqlite("local.db", "SV-128")
+const client = openIssue("laptop-7", { store })
+const proposed = client.apply(vote(1))
+console.log(client.read().votes)
+client.reject(proposed) // append a replicated reversal if the edit is denied
+store.close()
+```
+
+Each replica owns one document instance. Send `client.history()` to the corresponding peer and call `peer.receive(batch)`. Keep a stable unique writer ID and retain the log across restarts. See the [language and protocol guide](docs/language.md), [Kanban](examples/kanban.sync), [cart](examples/cart.sync) and [agent skill](SKILL.md).
+
+## Verification
+
+`npm run verify` runs these deterministic campaigns with seed 57. Each history case checks commutativity, associativity and idempotence together.
+
+| Compiled schema | Experimental.Fuzz histories | Experimental.FuzzSimulation schedules | Result |
+| --- | ---: | ---: | --- |
+| Issue | 2,000 | 250 | Passed |
+| Cart | 2,000 | 250 | Passed |
+
+The simulations compare serialized histories and snapshots across three replicas after partition healing. These are bounded regression tests. The [convergence argument](docs/language.md#why-replicas-converge) explains the assumptions for arbitrary delivery order.
+
+- `npm test` checks static diagnostics, source lines, runtime semantics, SQLite recovery, VIP-57 workers and VIP-21 streams. It also checks in-memory counter append p99 over 1,000 writes against 1 ms. Persistence, rendering and full-history reads have separate costs.
+- `npm run evidence` runs the Chromium scenario after build, asserts the exact snapshots and fails on console or page errors. The PNGs above were captured at 2× scale inside Cloudflare.
+- `node bin/syncvibe.mjs prompt` prints the coding skill.
+
+MIT
