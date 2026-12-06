@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>SyncVibe · Replica lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #19243a;
+      background: #f4f5f8;
+      font:
+        15px Arial,
+        sans-serif;
+    }
+    main,
+    nav {
+      width: min(1180px, 92%);
+      margin: auto;
+    }
+    nav,
+    header,
+    section,
+    footer,
+    .row,
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    nav {
+      height: 78px;
+      border-bottom: 1px solid #d9dee7;
+    }
+    nav b {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+    small,
+    code,
+    .mode,
+    em {
+      font: 600 12px monospace;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #576780;
+    }
+    header {
+      margin: 42px 0 30px;
+    }
+    h1 {
+      font-size: 44px;
+      letter-spacing: -2px;
+      margin: 0 0 9px;
+    }
+    p {
+      margin: 0;
+      color: #637089;
+      line-height: 1.5;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #dfe4ed;
+      background: white;
+      border-radius: 9px;
+      padding: 10px 15px;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #eff3fa;
+    }
+    #heal {
+      background: #202d47;
+      color: white;
+      padding: 15px 21px;
+      border: none;
+      font-size: 16px;
+    }
+    #heal:hover {
+      background: #334566;
+    }
+    #panes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    article {
+      --accent: #3459d6;
+      --tint: #eaf0ff;
+      min-width: 0;
+      background: white;
+      border: 1px solid #dce1ec;
+      border-radius: 19px;
+      box-shadow: 0 6px 14px #1f355406;
+      overflow: hidden;
+    }
+    article + article {
+      --accent: #994295;
+      --tint: #faedfa;
+    }
+    section {
+      padding: 23px 26px;
+      border-bottom: 1px solid #e5e9f0;
+      background: linear-gradient(108deg, var(--tint), #fff 86%);
+    }
+    section b {
+      font-size: 20px;
+      letter-spacing: -0.5px;
+    }
+    i {
+      background: var(--accent);
+      color: white;
+      font: bold 18px Arial;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+    }
+    section button {
+      font-size: 14px;
+      color: #17765d;
+    }
+    section button.off {
+      background: #fff3df;
+      color: #965017;
+      border-color: #f4dbb3;
+    }
+    .content {
+      padding: 26px;
+    }
+    .title {
+      width: 100%;
+      font-size: 26px;
+      letter-spacing: -0.8px;
+      font-weight: 650;
+      padding: 8px 0 17px;
+      border: none;
+      outline-color: var(--accent);
+      background: transparent;
+    }
+    em {
+      color: var(--accent);
+    }
+    .metric {
+      padding: 18px 0;
+      border-top: 1px solid #e9edf3;
+      min-height: 75px;
+    }
+    .metric b {
+      font-size: 16px;
+    }
+    strong {
+      font-size: 25px;
+      margin-right: 8px;
+    }
+    .tags button,
+    .plus {
+      border: 0;
+      color: var(--accent);
+      background: var(--tint);
+      padding: 8px 11px;
+    }
+    .tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mode {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.7px;
+      margin-top: 5px;
+    }
+    .tag {
+      width: 105px;
+      border: 1px dashed #bbc4d4;
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    footer {
+      padding: 19px 26px;
+      background: #f9fafc;
+      border-top: 1px solid #e5e9f0;
+    }
+    footer span {
+      font: 13px monospace;
+    }
+    .bar {
+      border-radius: 14px;
+      padding: 22px 26px;
+      margin: 24px 0;
+      color: #146551;
+      background: #e0f2ec;
+    }
+    .bar[data-state="diverged"] {
+      color: #8c4d17;
+      background: #fbeedc;
+    }
+    .bar b {
+      font-size: 18px;
+    }
+    .bar code {
+      color: inherit;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #hint {
+      text-align: center;
+      font-size: 14px;
+      margin-bottom: 26px;
+    }
+    @media (max-width: 850px) {
+      #panes {
+        grid-template-columns: 1fr;
+      }
+      header,
+      .metric,
+      .bar {
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 36px;
+      }
+      nav small {
+        display: none;
+      }
+      .content {
+        padding: 18px;
+      }
+    }
+  </style>
+  <nav>
+    <b
+      ><svg viewBox="0 0 40 40" width="34" height="34">
+        <rect width="40" height="40" rx="11" fill="#365be4" />
+        <path
+          d="M8 21h5l4-11 6 20 4-11h5"
+          stroke="white"
+          fill="none"
+          stroke-linejoin="round"
+          stroke-width="3.5"
+        /></svg
+      >SyncVibe</b
+    ><small>Replica lab &nbsp; / &nbsp; Local-first multiplayer</small>
+  </nav>
+  <main>
+    <header>
+      <div>
+        <h1>One issue, two replicas</h1>
+        <p>
+          Take both clients offline, edit independently, then reconnect to merge
+          their changes.
+        </p>
+      </div>
+      <button id="heal">⇄ &nbsp; Reconnect &amp; Sync</button>
+    </header>
+    <div id="panes"></div>
+    <div class="row bar"><b></b><code></code></div>
+    <p id="hint">
+      Edit the title and press Enter to save. Click a label to remove it, or
+      type a new one and press Enter.
+    </p>
+  </main>
+</html>
