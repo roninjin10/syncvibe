@@ -31,15 +31,16 @@
     "evidence": "node test/browser.mjs"
   },
   "dependencies": {
-    "vibelang": "0.0.16",
-    "vibelang-runtime": "0.0.16",
+    "@effect/platform-node": "4.2.0",
     "effect": "4.2.0",
     "esbuild": "0.28.2",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vibelang": "0.0.16",
+    "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
+    "@types/node": "24",
     "playwright": "1.65.2",
-    "prettier": "3",
-    "@types/node": "24"
+    "prettier": "3"
   }
 }

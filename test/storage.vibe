@@ -1,0 +1,3 @@
+import { sqlite } from "syncvibe/sqlite"
+import { IssueSyncLive, openIssue } from "../examples/kanban.sync.vibe"
+export default IssueSyncLive(openIssue("server", {store: sqlite("./dist/worker.db", "issue-1")}))

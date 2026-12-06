@@ -1,0 +1,11 @@
+import { ExperimentalNodeRpc } from "vibelang-runtime/experimental/platform-node"
+import { IssueSync, type IssuePacket } from "../examples/kanban.sync.vibe"
+import storage from "./storage.vibe" with { type: "worker" }
+
+const pool = Layer.provide(Experimental.Rpc.workers(storage, { size: 1 }), ExperimentalNodeRpc.layer)
+export effect function exchange(batch: readonly IssuePacket[]) {
+  provide pool {
+    const service = try IssueSync
+    return try service.exchange(batch)
+  }
+}
