@@ -6,7 +6,7 @@
   "description": "Replicated documents and live queries for VibeLang",
   "repository": "github:roninjin10/syncvibe",
   "engines": {
-    "node": ">=24"
+    "node": ">=26.15.1"
   },
   "bin": {
     "syncvibe": "bin/syncvibe.mjs"
@@ -31,16 +31,16 @@
     "evidence": "node test/browser.mjs"
   },
   "dependencies": {
-    "@effect/platform-node": "4.2.0",
-    "effect": "4.2.0",
+    "@effect/platform-node": "4.2.1",
+    "effect": "4.2.1",
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vibelang": "0.0.16",
     "vibelang-runtime": "0.0.16",
-    "playwright": "1.65.2"
+    "playwright": "1.66.1"
   },
   "devDependencies": {
-    "@types/node": "24",
-    "prettier": "3"
+    "@types/node": "26.6.12",
+    "prettier": "3.10.3"
   }
 }

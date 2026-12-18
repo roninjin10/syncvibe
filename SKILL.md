@@ -5,7 +5,7 @@ description: Author and check .sync VibeLang documents, offline mutations, live 
 
 # SyncVibe
 
-Use Node 24 and a trusted ESM project. From this checkout run `npm ci`, then `node bin/syncvibe.mjs` with a command below. From an installed package use `npx syncvibe`. Read [the reference](docs/language.md) and start from [Kanban](examples/kanban.sync) or [cart](examples/cart.sync).
+Use Node 26.15.1 and a trusted ESM project. From this checkout run `npm ci`, then `node bin/syncvibe.mjs` with a command below. From an installed package use `npx syncvibe`. Read [the reference](docs/language.md) and start from [Kanban](examples/kanban.sync) or [cart](examples/cart.sync).
 
 1. Allocate one replica per record and one durable writer identity per device. Keep records in separate storage namespaces. Never reuse a writer ID after losing its clock history.
 2. Put each field on its own line. Pick `lww` for a replaceable value, `counter` for additive integer deltas, `orSet<T>` for membership, `mvRegister<T>` for explicit reconciliation and `immutable` or `key` for initialization.

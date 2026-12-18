@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/roninjin10/syncvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/syncvibe/actions/workflows/ci.yml)
 
-Write a replicated document in VibeLang. Choose how each field merges, apply edits offline, then exchange operation histories in any order. SyncVibe compiles `.sync` modules with VibeLang 0.0.16 and Effect 4.2.0.
+Write a replicated document in VibeLang. Choose how each field merges, apply edits offline, then exchange operation histories in any order. SyncVibe compiles `.sync` modules with VibeLang 0.0.16 and Effect 4.2.1.
 
 ```ts
 document Issue {
@@ -22,7 +22,7 @@ sync IssueSync on Issue {}
 
 ## Try the board
 
-Use Node 24 in a development environment.
+Use Node 26.15.1 in a development environment.
 
 ```sh
 npm ci
