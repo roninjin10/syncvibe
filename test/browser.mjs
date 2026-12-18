@@ -34,6 +34,7 @@ try {
     page.screenshot({ path: "docs/evidence/" + name + ".png", fullPage: true });
   for (const p of [a, b]) await p.getByLabel("Toggle offline").click();
   assert.equal(await page.locator(".off").count(), 2);
+  assert.equal(await page.getByRole("button", { pressed: true }).count(), 2);
   await page.context().setOffline(true);
   async function enter(p, label, value) {
     const el = p.getByLabel(label);
@@ -82,6 +83,16 @@ try {
     (await snapshots()).map((x) => x.assignee),
     [["Ada"], ["Ada"]],
   );
+  await page.setViewportSize({ width: 320, height: 800 });
+  const longLabel = "LongLabel".repeat(8);
+  await enter(a, "Add label", longLabel);
+  for (const p of [a, b]) {
+    await p.getByRole("button", { name: "Remove label " + longLabel }).waitFor();
+    assert.ok(await p.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await a.getByRole("button", { name: "Remove label " + longLabel }).click();
+  assert.equal(await b.getByText(longLabel, { exact: false }).count(), 0);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

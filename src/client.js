@@ -52,6 +52,7 @@ export function mount(app) {
     const toggle = find("section button");
     toggle.textContent = online ? "●  Online" : "●  Offline";
     toggle.classList.toggle("off", !online);
+    toggle.setAttribute("aria-pressed", String(!online));
     find("footer span").textContent = db.history().length + " operations";
     if (!issue && !cart) {
       find("pre").textContent = JSON.stringify(state, null, 2);
@@ -63,6 +64,7 @@ export function mount(app) {
       ...(issue ? state.labels : state.items).map((label) => {
         const button = document.createElement("button");
         button.textContent = label + " ×";
+        button.setAttribute("aria-label", (issue ? "Remove label " : "Remove item ") + label);
         button.onclick = () => {
           db.apply(issue ? app.unlabel(label) : app.removeItem(label));
           sync();

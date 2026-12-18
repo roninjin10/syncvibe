@@ -78,6 +78,16 @@
       padding: 10px 15px;
       font-weight: 600;
     }
+    :focus-visible {
+      outline: 3px solid var(--accent, #3459d6);
+      outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button,
+      .bar {
+        transition: background-color 160ms, color 160ms, border-color 160ms;
+      }
+    }
     button:hover {
       background: #eff3fa;
     }
@@ -85,6 +95,7 @@
       background: #202d47;
       color: white;
       padding: 15px 21px;
+      flex-shrink: 0;
       border: none;
       font-size: 16px;
     }
@@ -93,7 +104,7 @@
     }
     #panes {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 24px;
     }
     article {
@@ -146,7 +157,9 @@
       font-size: 26px;
       letter-spacing: -0.8px;
       font-weight: 650;
-      padding: 8px 0 17px;
+      padding: 8px 0;
+      margin: 3px 0 9px;
+      border-radius: 4px;
       border: none;
       outline-color: var(--accent);
       background: transparent;
@@ -172,6 +185,21 @@
       color: var(--accent);
       background: var(--tint);
       padding: 8px 11px;
+    }
+    .tools,
+    .tags,
+    .metric,
+    .metric .row {
+      min-width: 0;
+      flex-wrap: wrap;
+      overflow-wrap: anywhere;
+    }
+    .tags button:hover,
+    .plus:hover {
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .tags button:hover {
+      text-decoration: line-through;
     }
     .tags {
       display: flex;
@@ -224,6 +252,39 @@
       font-size: 14px;
       margin-bottom: 26px;
     }
+    @media (max-width: 460px) {
+      nav {
+        height: 60px;
+      }
+      header {
+        margin: 24px 0;
+      }
+      #heal {
+        width: 100%;
+      }
+      section,
+      footer,
+      .bar {
+        padding: 16px;
+        flex-wrap: wrap;
+      }
+      .tools {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .title {
+        font-size: 21px;
+      }
+      .metric {
+        gap: 10px;
+      }
+      .tags button, .plus, .tag {
+        min-height: 40px;
+      }
+      section button {
+        padding-inline: 10px;
+      }
+    }
     @media (max-width: 850px) {
       #panes {
         grid-template-columns: 1fr;
@@ -270,7 +331,7 @@
       <button id="heal">⇄ &nbsp; Reconnect &amp; Sync</button>
     </header>
     <div id="panes"></div>
-    <div class="row bar"><b></b><code></code></div>
+    <div class="row bar" role="status"><b></b><code></code></div>
     <p id="hint">
       Edit the title and press Enter to save. Click a label to remove it, or
       type a new one and press Enter.
