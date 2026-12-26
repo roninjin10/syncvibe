@@ -103,3 +103,23 @@ test("rollback restores observed tags and remote deliveries invalidate local con
   assert.deepEqual(b.read().m, ["final"]);
   assert.throws(() => send(a, "set$t", NaN));
 });
+
+test("conflicting batch identities leave state unchanged and permit a clean retry", () => {
+  const a = make("a"),
+    b = make("b");
+  const initial = send(a, "inc$v", 3);
+  const p = send(b, "inc$v", 7);
+  assert.throws(
+    () =>
+      a.receive([
+        p,
+        { ...p, op: { _tag: "inc$v", value: 8 } },
+      ]),
+    /Conflicting HLC identity/,
+  );
+  assert.deepEqual(a.history(), [initial]);
+  assert.equal(a.read().v, 3);
+  a.receive([p]);
+  assert.equal(a.read().v, 10);
+  assert.deepEqual(a.history(), merge([initial], [p]));
+});
