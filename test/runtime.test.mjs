@@ -123,3 +123,19 @@ test("conflicting batch identities leave state unchanged and permit a clean retr
   assert.equal(a.read().v, 10);
   assert.deepEqual(a.history(), merge([initial], [p]));
 });
+
+test("invalid batches leave history, storage and state intact before retry", () => {
+  const writes = [];
+  const a = make("a", { load: () => [], append: (batch) => writes.push(batch) });
+  const initial = send(a, "inc$v", 3);
+  const incoming = send(make("b"), "inc$v", 7);
+  const invalid = { ...incoming, ts: 10, op: { _tag: "set$v", value: 8 } };
+  assert.throws(() => a.receive([incoming, invalid]), /Invalid operation/);
+  assert.deepEqual(writes, [[initial]]);
+  assert.deepEqual(a.history(), [initial]);
+  assert.equal(a.read().v, 3);
+  a.receive([incoming]);
+  a.receive([incoming]);
+  assert.deepEqual(writes, [[initial], [incoming]]);
+  assert.equal(a.read().v, 10);
+});
