@@ -124,6 +124,28 @@ test("conflicting batch identities leave state unchanged and permit a clean retr
   assert.deepEqual(a.history(), merge([initial], [p]));
 });
 
+test("orSet treats nested objects with reordered keys as one removable value", () => {
+  const value = { a: 1, b: { c: 2, d: 3 } },
+    twin = { b: { d: 3, c: 2 }, a: 1 };
+  for (const removal of [value, twin]) {
+    const a = make("a"),
+      b = make("b");
+    send(a, "add$s", value);
+    send(a, "add$s", twin);
+    assert.deepEqual(a.read().s, [value]);
+    send(b, "add$s", twin);
+    a.receive(b.history());
+    b.receive(a.history());
+    assert.equal(a.history().length, 3);
+    assert.deepEqual(a.read().s, [value]);
+    assert.deepEqual(b.read().s, [value]);
+    send(a, "remove$s", removal);
+    assert.deepEqual(a.read().s, []);
+    b.receive(a.history());
+    assert.deepEqual(b.read().s, []);
+  }
+});
+
 test("nested edits leave every subscriber on the latest state", () => {
   const a = make("a"),
     seen = [];
