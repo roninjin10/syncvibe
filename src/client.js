@@ -58,7 +58,9 @@ export function mount(app) {
       find("pre").textContent = JSON.stringify(state, null, 2);
       return;
     }
-    find(".title").value = issue ? state.title : state.coupon;
+    const title = find(".title");
+    title.defaultValue = issue ? state.title : state.coupon;
+    if (!title.hasAttribute("data-draft")) title.value = title.defaultValue;
     find("strong").textContent = issue ? state.votes : state.quantities;
     find(".tags").replaceChildren(
       ...(issue ? state.labels : state.items).map((label) => {
@@ -102,13 +104,15 @@ export function mount(app) {
       if (e.key === "Enter") {
         const input = e.target;
         try {
-          apply(
+          db.apply(
             issue
               ? app.rename(input.value)
               : cart
                 ? app.discount(input.value)
                 : JSON.parse(input.value),
           );
+          input.removeAttribute("data-draft");
+          sync();
           input.blur();
         } catch {
           input.setCustomValidity("Invalid operation");
@@ -116,7 +120,10 @@ export function mount(app) {
         }
       }
     };
-    find(".title").oninput = (e) => e.target.setCustomValidity("");
+    find(".title").oninput = ({ target }) => {
+      target.setCustomValidity("");
+      target.toggleAttribute("data-draft", target.value !== target.defaultValue);
+    };
     if (issue || cart) {
       el.querySelectorAll(".plus").forEach(
         (btn) =>

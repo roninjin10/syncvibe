@@ -23,7 +23,7 @@ function mask(source) {
     // A slash in expression position can introduce a regex containing braces.
     if (
       token === k.SlashToken &&
-      /(?:^|[=(:,!&|?;\[]|\breturn)\s*$/.test(
+      /(?:^|=>|[=(:,!&|?;\[]|\breturn)\s*$/.test(
         source.slice(0, scanner.getTokenPos()),
       )
     )
@@ -66,6 +66,13 @@ export function lower({ source }) {
     forms = [];
   function fail(i, n, message) {
     diagnostics.push({ line: i + 1, code: "SY100" + n, message });
+  }
+  // The mask keeps offsets, so it marks where code stops and a comment starts.
+  function code(i) {
+    const end = masked[i].trimEnd().length;
+    return /^\s*(?:$|\/\/)/.test(lines[i].slice(end))
+      ? lines[i].slice(0, end)
+      : "";
   }
   function emit(i, result, ...copied) {
     out[i] = result;
@@ -204,7 +211,9 @@ export function lower({ source }) {
   }
   for (const { kind, name, i, end } of forms) {
     if (kind === "document" || end === undefined) continue;
-    const head = lines[i].trim().replace(/^export\s+/, "");
+    const head = (kind === "merge" ? lines[i] : code(i))
+      .trim()
+      .replace(/^export\s+/, "");
     if (kind === "sync") {
       const n = head.match(/^sync \w+ on (\w+)\s*\{\s*\}$/)?.[1];
       if (!docs.has(n)) {
@@ -289,8 +298,8 @@ export function lower({ source }) {
     );
     for (let j = i + 1; j < end; j++) {
       if (!/\breturn\b/.test(masked[j])) continue;
-      const m = lines[j].match(
-        /^\s*return\s+(\w+)\(\s*(["'])(\w+)\2\s*,\s*(.+)\)\s*;?\s*(?:\/\/.*)?$/,
+      const m = code(j).match(
+        /^\s*return\s+(\w+)\(\s*(["'])(\w+)\2\s*,\s*(.+)\)\s*;?$/,
       );
       if (!m) {
         fail(j, 3, "Return a single operation with a literal field");

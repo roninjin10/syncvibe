@@ -51,6 +51,33 @@ test("plain Vibe is unchanged and every segment copies its source", () => {
     assert.deepEqual(lower({ source }), r);
   }
 });
+test("a regular expression after an arrow keeps later declarations", () => {
+  const r = lower({
+    source:
+      "const f = (s: string) => /{/.test(s)\ndocument X {\n  v: counter\n}\n",
+  });
+  assert.deepEqual(r.diagnostics, []);
+  assert.match(r.code, /export function openX\(/);
+});
+test("trailing comments stay out of lowered declarations", () => {
+  const r = lower({
+    source: [
+      "document Issue {",
+      "  votes: counter",
+      "}",
+      "mutation vote(by: number) on Issue { // note (one)",
+      '  return inc("votes", by) // weight (max 3)',
+      "}",
+      "sync IssueSync on Issue {} // note",
+      "",
+    ].join("\n"),
+  });
+  assert.deepEqual(r.diagnostics, []);
+  assert.equal(
+    r.code.split("\n")[4],
+    'return { _tag: "inc$votes", value: by }',
+  );
+});
 test("regular expressions and multiline ambient calls", () => {
   const r = lower({
     source:

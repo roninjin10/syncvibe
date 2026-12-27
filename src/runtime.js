@@ -96,7 +96,12 @@ function assertJSON(value) {
     Number.isFinite(value)
   )
     return;
-  if (typeof value !== "object") throw Error("Non-JSON operation");
+  // Dates, Maps and Sets would otherwise canonicalize to empty objects.
+  if (
+    !Array.isArray(value) &&
+    Object.prototype.toString.call(value) !== "[object Object]"
+  )
+    throw Error("Non-JSON operation");
   for (const v of Array.isArray(value) ? value : Object.values(value))
     assertJSON(v);
 }
@@ -109,16 +114,38 @@ export function replica(
   if (!nodeId) throw Error("Missing node id");
   const context = new Map();
   const index = new Map(),
-    listeners = new Set();
+    listeners = new Set(),
+    pending = [];
   let ts = 0,
     counter = 0;
   const sorted = () => [...index.values()].sort(order);
   const read = () => structuredClone(project(spec, sorted()));
+  // Finish one delivery pass before starting the next, so nested edits cannot
+  // leave later listeners on an older snapshot. Edits are already committed here.
+  function notify() {
+    if (!listeners.size) return;
+    pending.push({ value: read(), targets: [...listeners] });
+    if (pending.length > 1) return;
+    try {
+      for (const { value, targets } of pending) {
+        for (const f of targets) {
+          if (!listeners.has(f)) continue;
+          try {
+            f(structuredClone(value));
+          } catch (error) {
+            console.error("SyncVibe listener failed", error);
+          }
+        }
+      }
+    } finally {
+      pending.length = 0;
+    }
+  }
   function receive(batch, replay = false, local = false) {
     const fresh = new Map();
     for (const input of batch) {
+      assertJSON(input);
       const p = canonical(input);
-      assertJSON(p);
       if (
         !validate(p) ||
         !nat(p.ts) ||
@@ -170,10 +197,7 @@ export function replica(
         counter = p.counter;
       } else if (p.ts === ts) counter = Math.max(counter, p.counter);
     }
-    if (listeners.size) {
-      const value = read();
-      for (const f of listeners) f(value);
-    }
+    notify();
   }
   receive(store?.load() ?? [], true);
   function apply(op) {
@@ -236,7 +260,12 @@ export function replica(
       ),
     subscribe(f) {
       listeners.add(f);
-      f(read());
+      try {
+        f(read());
+      } catch (error) {
+        listeners.delete(f);
+        throw error;
+      }
       return () => listeners.delete(f);
     },
   };

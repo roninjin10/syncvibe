@@ -41,8 +41,11 @@ try {
     await el.fill(value);
     await el.press("Enter");
   }
-  await enter(a, "Title", "Polish offline onboarding");
+  const draft = a.getByLabel("Title");
+  await draft.fill("Polish offline onboarding");
   await a.getByText("+1", { exact: true }).click();
+  assert.equal(await draft.inputValue(), "Polish offline onboarding");
+  await draft.press("Enter");
   await a.getByText("Mobile ×").click();
   await enter(a, "Add label", "UX");
   await a.getByText("Assign me").click();

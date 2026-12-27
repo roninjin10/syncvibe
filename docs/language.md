@@ -39,6 +39,8 @@ A mutation is a pure proposal constructor. `endorse(3)` yields `{ _tag: "inc$sco
 
 `popular(db, 4)` is a cold Effect Stream. The generated VIP-21 `effect function*` projects the current snapshot followed by updates from each fresh batch. Ending the subscription releases its listener. Duplicate packets are silent. Synchronous subscribers can also use `db.subscribe(fn)`, which returns an unsubscribe function.
 
+Subscribers receive an initial snapshot and then a separate snapshot for each committed batch. Edits inside a subscriber queue behind the current delivery. An exception during the initial callback cancels the subscription and reaches the caller. During updates, the replica logs callback failures with `console.error` and continues delivering the committed edit. Payloads containing a Date, Map or Set fail with `Non-JSON operation`.
+
 ## Conflict resolution
 
 `merge display(names: readonly string[]): string {` starts an ordinary typed function. The [board resolver](../examples/kanban.sync) classifies zero, one and many siblings with `data Choice` and exhaustively matches them. Display is a projection. To reconcile, apply a fresh `write` after receiving the siblings. Another concurrent write still survives.
@@ -47,7 +49,7 @@ A mutation is a pure proposal constructor. `endorse(3)` yields `{ _tag: "inc$sco
 
 `ReleaseSync` is a VIP-57 schema service with `exchange(batch)` accepting and returning readonly packet arrays. `ReleaseSyncLive(db)` provides a local layer. The service merges the incoming log and returns the full sorted history. Retry safely after losing a response.
 
-- [Worker implementation](../test/storage.vibe) exports the live layer as default. [Pool](../test/pool.vibe) imports it with `with { type: "worker" }` and provides `ExperimentalNodeRpc.layer`. Use one worker per database writer. The integration test closes the pool and requests the log from a fresh worker.
+- [Worker implementation](https://github.com/roninjin10/syncvibe/blob/main/test/storage.vibe) exports the live layer as default. [Pool](https://github.com/roninjin10/syncvibe/blob/main/test/pool.vibe) imports it with `with { type: "worker" }` and provides `ExperimentalNodeRpc.layer`. Use one worker per database writer. The integration test closes the pool and requests the log from a fresh worker.
 - For a remote peer, provide `Experimental.Rpc.serve(ReleaseSync)` with the live layer and an Effect RPC server protocol. Supply `Experimental.Rpc.client(ReleaseSync)` with its matching client protocol and serialization at the caller. Transport, authentication, record routing and authorization belong to the host. The demo exchanges logs within one page.
 - `sqlite(path, recordKey)` implements the typed Store interface using Node SQLite, a strict table, WAL, JSON validation and a composite primary key. Each batch commits before becoming visible. Reopening replays packets and restores clock bounds. Close the store when done. Without a store, state lives in memory.
 

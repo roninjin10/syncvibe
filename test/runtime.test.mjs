@@ -124,6 +124,62 @@ test("conflicting batch identities leave state unchanged and permit a clean retr
   assert.deepEqual(a.history(), merge([initial], [p]));
 });
 
+test("nested edits leave every subscriber on the latest state", () => {
+  const a = make("a"),
+    seen = [];
+  a.subscribe((s) => {
+    if (s.v === 1) {
+      send(a, "inc$v", 1);
+      send(a, "inc$v", 1);
+    }
+    s.v = -1;
+  });
+  a.subscribe((s) => seen.push(s.v));
+  send(a, "inc$v", 1);
+  assert.deepEqual(seen, [0, 1, 2, 3]);
+  assert.equal(a.read().v, 3);
+});
+
+test("a failed subscription leaves no listener behind", () => {
+  const a = make("a");
+  let calls = 0;
+  assert.throws(
+    () =>
+      a.subscribe(() => {
+        if (++calls === 1) throw Error("initial read");
+      }),
+    /initial read/,
+  );
+  send(a, "inc$v", 1);
+  assert.equal(calls, 1);
+});
+
+test("a throwing subscriber cannot hide a committed edit", (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const a = make("a"),
+    seen = [];
+  a.subscribe((s) => {
+    if (s.v) throw Error("listener");
+  });
+  a.subscribe((s) => seen.push(s.v));
+  const p = send(a, "inc$v", 1);
+  assert.deepEqual(a.history(), [p]);
+  assert.deepEqual(seen, [0, 1]);
+  assert.equal(log.mock.callCount(), 1);
+});
+
+test("Dates, Maps and Sets are rejected instead of stored as empty objects", () => {
+  const a = make("a");
+  for (const value of [
+    new Date(0),
+    new Map([["k", 1]]),
+    new Set([1]),
+    { nested: new Date(0) },
+  ])
+    assert.throws(() => send(a, "set$t", value), /Non-JSON operation/);
+  assert.deepEqual(a.history(), []);
+});
+
 test("invalid batches leave history, storage and state intact before retry", () => {
   const writes = [];
   const a = make("a", { load: () => [], append: (batch) => writes.push(batch) });
