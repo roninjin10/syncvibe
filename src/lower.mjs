@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 const verbs = {
   counter: ["inc", "dec"],
   lww: ["set"],
