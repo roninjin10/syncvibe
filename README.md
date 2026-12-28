@@ -34,6 +34,8 @@ node bin/syncvibe.mjs demo examples/kanban.sync
 
 Open `dist/examples/kanban.sync.html` directly. The self-contained page runs two independent in-memory replicas. Click **Online** on both to disconnect them. Press Enter to commit a title, vote on each side and click a label to remove it. **Reconnect & Sync** exchanges the logs. Reloading resets the experiment.
 
+To try the cart after `npm run build`, open `dist/examples/cart.sync.html`. Change the coupon on one client and press Enter. Type an item in **+ Add** on the other client and press Enter. Both carts show the new coupon and item while connected.
+
 ### During the partition
 
 Ada votes once and removes Mobile. Ben votes three times, removes Design and adds Mobile again. Both edit the title and claim the issue.

@@ -38,7 +38,7 @@ try {
   assert.equal(await page.getByRole("button", { pressed: true }).count(), 2);
   await page.context().setOffline(true);
   async function enter(p, label, value) {
-    const el = p.getByLabel(label);
+    const el = p.getByRole("textbox", { name: label, exact: true });
     await el.fill(value);
     await el.press("Enter");
   }
@@ -97,6 +97,21 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await a.getByRole("button", { name: "Remove label " + longLabel }).click();
   assert.equal(await b.getByText(longLabel, { exact: false }).count(), 0);
+  await page.goto(new URL("../dist/examples/cart.sync.html", import.meta.url).href);
+  const hint = await page.locator("#hint").innerText();
+  assert.match(hint, /coupon.*item.*Enter/);
+  assert.doesNotMatch(hint, /title|label/i);
+  await enter(a, "Coupon", "SPRING");
+  await enter(b, "Add item", "Pears");
+  for (const p of [a, b]) {
+    assert.equal(await p.getByLabel("Coupon").inputValue(), "SPRING");
+    await p.getByRole("button", { name: "Remove item Pears" }).waitFor();
+  }
+  const cart = await snapshots();
+  assert.deepEqual(cart[0], cart[1]);
+  assert.equal(cart[0].coupon, "SPRING");
+  assert.deepEqual(cart[0].items, ["Apples", "Pears"]);
+
   const dir = fs.mkdtempSync("syncvibe-browser-");
   try {
     const file = dir + "/cart.sync";
@@ -115,7 +130,7 @@ try {
     execFileSync(process.execPath, ["bin/syncvibe.mjs", "build", file]);
     await page.goto(new URL("../dist/" + file + ".html", import.meta.url).href);
     assert.equal(await panes.locator("pre").count(), 2);
-    await enter(a, "Title", JSON.stringify({ _tag: "inc$quantities", value: 3 }));
+    await enter(a, "JSON operation", JSON.stringify({ _tag: "inc$quantities", value: 3 }));
     assert.deepEqual(await snapshots(), [{ quantities: 3 }, { quantities: 3 }]);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

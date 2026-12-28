@@ -38,6 +38,8 @@ export function mount(app) {
   } else {
     $("h1").textContent = "Shared " + name.toLowerCase();
     if (cart) {
+      $("#hint").textContent =
+        "Edit the coupon or add an item and press Enter to save. Select an item to remove it.";
       a.db.apply(app.discount("WELCOME"));
       a.db.apply(app.addItem("Apples"));
     } else $("#hint").textContent = "Enter a JSON operation and press Enter.";
@@ -97,11 +99,11 @@ export function mount(app) {
     $("#panes").append(el);
     el.innerHTML = `<section><div class="row"><i>${id}</i><b>Client ${id}</b></div><button aria-label="Toggle offline"></button></section>
  <div class="content"><em>${issue ? "SV-128 &nbsp; / &nbsp; In progress" : cart ? "Shared coupon" : "JSON operation"}</em>
- <input class="title" aria-label="Title">
+ <input class="title" aria-label="${issue ? "Title" : cart ? "Coupon" : "JSON operation"}">
  ${
    issue || cart
      ? `<div class="row metric"><b>${issue ? "Votes" : "Quantity"}<span class="mode">PN-counter</span></b><div class="row"><strong></strong><button class="plus">+1</button><button class="plus">+3</button></div></div>
- <div class="row metric"><b>${issue ? "Labels" : "Items"}<span class="mode">OR-set</span></b><div class="tools"><div class="tags"></div><input aria-label="Add label" placeholder="+ Add" class="tag"></div></div>
+ <div class="row metric"><b>${issue ? "Labels" : "Items"}<span class="mode">OR-set</span></b><div class="tools"><div class="tags"></div><input aria-label="${issue ? "Add label" : "Add item"}" placeholder="+ Add" class="tag"></div></div>
  ${issue ? '<div class="row metric"><b>Assignee<span class="mode">MV-register</span></b><div class="row"><span class="who"></span><button class="assign">Assign me</button></div></div>' : ""}`
      : "<pre></pre>"
  }</div>
