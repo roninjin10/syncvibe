@@ -78,3 +78,12 @@ The simulations compare serialized histories and snapshots across three replicas
 - `node bin/syncvibe.mjs prompt` prints the coding skill.
 
 MIT
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A counter cannot be overwritten with a set operation. The compiler reports `SY1003`. [Test](test/docs.test.mjs#L23)
+<!-- tests 88635b483705bed3ad07ce4a2257a763c5a415581cc0fab520b7118fbfb3abb4 -->
+<!-- /smithers:examples -->
+
+[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.

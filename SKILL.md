@@ -16,3 +16,10 @@ Use Node 26.15.1 and a trusted ESM project. From this checkout run `npm ci`, the
 7. Run `verify file.sync` and preserve failing seeds. Add business invariants to scenario tests. In this checkout run `npm test` and `npm run build && npm run evidence`. Inspect both PNGs when changing the UI.
 
 A passing campaign covers its generated cases. Keep the protocol assumptions in the guide intact when extending the runtime.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A counter cannot be overwritten with a set operation. The compiler reports `SY1003`. [Test](test/docs.test.mjs#L23)
+<!-- tests 88635b483705bed3ad07ce4a2257a763c5a415581cc0fab520b7118fbfb3abb4 -->
+<!-- /smithers:examples -->

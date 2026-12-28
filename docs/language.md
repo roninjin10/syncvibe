@@ -79,3 +79,10 @@ The log retains history and reversal records indefinitely. Full synchronization,
 The deterministic check covers direct calls. Audit aliases and imported helpers separately. Standard Vibe checks handle payload types, result types and exhaustive matching.
 
 Run `node bin/syncvibe.mjs COMMAND examples/kanban.sync` from an ESM project root. `lower` prints Vibe, `check` runs `vibe --noEmit`, `build` emits JS, declarations, `.d.vibe.ts` and standalone HTML under `dist/`. `demo` additionally renders a Chromium PNG with Playwright. Set `CHROMIUM` to an existing executable if needed. `prompt` takes no files. `verify` compiles and executes trusted modules, generates schema operations and checks the reference engine for each document. It does not infer application-specific business invariants. See [the campaign](../src/verify.mjs) for budgets, simulated delays, packet duplication and healing.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A counter cannot be overwritten with a set operation. The compiler reports `SY1003`. [Test](../test/docs.test.mjs#L23)
+<!-- tests 88635b483705bed3ad07ce4a2257a763c5a415581cc0fab520b7118fbfb3abb4 -->
+<!-- /smithers:examples -->
