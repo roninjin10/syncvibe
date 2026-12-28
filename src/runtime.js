@@ -34,7 +34,7 @@ export const kinds = {
   mvRegister: ["write"],
 };
 const unpack = (p) => p.op._tag.split("$");
-function live(log) {
+function live(log, index) {
   const rejected = new Set(
     log.filter((p) => p.op._tag === "Reject").map((p) => p.op.value),
   );
@@ -42,10 +42,18 @@ function live(log) {
     (p) => p.op._tag !== "Reject" && !rejected.has(dot(p)),
   );
   const removed = new Set(active.flatMap((p) => p.seen));
+  // Accepted writes already contributed their direct context. Follow only
+  // covered rejected writes, visiting each new ID once as the Set grows.
+  for (const id of removed) {
+    if (!rejected.has(id)) continue;
+    const p = index.get(id);
+    if (p && unpack(p)[0] === "write")
+      for (const ancestor of p.seen) removed.add(ancestor);
+  }
   return active.filter((p) => !removed.has(dot(p)));
 }
-function project(spec, log) {
-  const rows = live(log);
+function project(spec, log, index) {
+  const rows = live(log, index);
   return Object.fromEntries(
     Object.entries(spec).map(([field, strategy]) => {
       const ops = rows.filter((p) => unpack(p)[1] === field);
@@ -119,7 +127,7 @@ export function replica(
   let ts = 0,
     counter = 0;
   const sorted = () => [...index.values()].sort(order);
-  const read = () => structuredClone(project(spec, sorted()));
+  const read = () => structuredClone(project(spec, sorted(), index));
   // Finish one delivery pass before starting the next, so nested edits cannot
   // leave later listeners on an older snapshot. Edits are already committed here.
   function notify() {
@@ -208,7 +216,7 @@ export function replica(
         context.set(
           field,
           new Map(
-            live(sorted())
+            live(sorted(), index)
               .filter(
                 (p) => unpack(p)[1] === field && unpack(p)[0] !== "remove",
               )

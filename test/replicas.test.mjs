@@ -38,7 +38,13 @@ const log = (known) => [...known].sort(byStamp).map((o) => o.packet);
 function visible(known) {
   const undone = new Set([...known].map((o) => o.target));
   const standing = [...known].filter((o) => !o.target && !undone.has(o));
-  const replaced = new Set(standing.flatMap((o) => o.observed));
+  // Descendants have later stamps. A covered write still passes its
+  // observations backwards, provided the peer has received that write.
+  const replaced = new Set();
+  for (const o of [...known].sort(byStamp).reverse()) {
+    if (undone.has(o) && !replaced.has(o)) continue;
+    for (const prior of o.observed) replaced.add(prior);
+  }
   return standing.filter((o) => !replaced.has(o)).sort(byStamp);
 }
 function snapshot(known) {

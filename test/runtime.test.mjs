@@ -104,6 +104,30 @@ test("rollback restores observed tags and remote deliveries invalidate local con
   assert.throws(() => send(a, "set$t", NaN));
 });
 
+test("register writes supersede ancestors through rejected intermediates", () => {
+  const a = make("a"),
+    b = make("b"),
+    replay = make("replay");
+  send(a, "write$m", "A");
+  const middle = send(a, "write$m", "B");
+  const last = send(a, "write$m", "C");
+  b.receive(a.history());
+  b.reject(last);
+  assert.deepEqual(b.read().m, ["B"]);
+
+  a.reject(middle);
+  assert.deepEqual(a.read().m, ["C"]);
+  send(replay, "write$m", "sibling");
+  for (const packet of a.history().reverse()) replay.receive([packet]);
+  assert.deepEqual(replay.read().m, ["sibling", "C"]);
+  replay.reject(last);
+  assert.deepEqual(replay.read().m, ["A", "sibling"]);
+
+  send(a, "write$m", "D");
+  a.reject(last);
+  assert.deepEqual(a.read().m, ["D"]);
+});
+
 test("conflicting batch identities leave state unchanged and permit a clean retry", () => {
   const a = make("a"),
     b = make("b");
