@@ -45,6 +45,38 @@ test("observed tags survive reordering, sibling writes, reversal and clock skew"
   a.receive([{ ...p, ts: 999 }]);
   assert.equal(send(a, "set$t", "after").ts, 999);
 });
+test("apply returns the committed packet even if a listener changes the input", () => {
+  const a = make("a"),
+    b = make("b");
+  const op = { _tag: "inc$v", value: 1 };
+  a.subscribe(({ v }) => {
+    if (v === 1) op.value = 2;
+  });
+  const packet = a.apply(op);
+  assert.equal(op.value, 2);
+  assert.equal(packet.op.value, 1);
+  assert.deepEqual(a.history(), [packet]);
+  b.receive([packet]);
+  b.receive(a.history());
+  a.receive(b.history());
+  assert.deepEqual(b.read(), a.read());
+  packet.op.value = 3;
+  assert.equal(a.history()[0].op.value, 1);
+});
+
+test("retained storage rows cannot mutate live history", () => {
+  const rows = [];
+  const store = {
+    load: () => rows,
+    append: (batch) => rows.push(...batch),
+  };
+  const a = make("a", store);
+  const packet = send(a, "set$t", { nested: { value: 1 } });
+  store.load()[0].op.value.nested.value = 2;
+  assert.deepEqual(a.read().t, { nested: { value: 1 } });
+  assert.deepEqual(a.history(), [packet]);
+});
+
 test("SQLite restart, isolation and durable rollback", (t) => {
   const dir = mkdtempSync("/tmp/sync-");
   t.after(() => rmSync(dir, { recursive: true }));
@@ -58,9 +90,16 @@ test("SQLite restart, isolation and durable rollback", (t) => {
   const b = make("a", store);
   assert.deepEqual(b.history(), a.history());
   b.reject(p);
+  const zero = send(b, "set$t", -0);
+  const live = b.read().t;
+  assert.ok(Object.is(live, 0));
+  assert.ok(Object.is(zero.op.value, live));
   store.close();
   store = open();
-  assert.equal(make("a", store).read().v, 0);
+  const reopened = make("a", store);
+  assert.equal(reopened.read().v, 0);
+  assert.ok(Object.is(reopened.read().t, live));
+  assert.deepEqual(reopened.history(), b.history());
   store.close();
   store = open("2");
   assert.deepEqual(store.load(), []);
@@ -184,6 +223,24 @@ test("nested edits leave every subscriber on the latest state", () => {
   send(a, "inc$v", 1);
   assert.deepEqual(seen, [0, 1, 2, 3]);
   assert.equal(a.read().v, 3);
+});
+
+test("resubscribing during delivery skips snapshots from the old registration", () => {
+  const a = make("a"),
+    seen = [];
+  const listen = (s) => seen.push(s.v);
+  let unsubscribe;
+  a.subscribe((s) => {
+    if (s.v === 1) {
+      unsubscribe();
+      send(a, "inc$v", 1);
+      a.subscribe(listen);
+    }
+  });
+  unsubscribe = a.subscribe(listen);
+  send(a, "inc$v", 1);
+  assert.deepEqual(seen, [0, 2]);
+  assert.equal(a.read().v, 2);
 });
 
 test("a failed subscription leaves no listener behind", () => {

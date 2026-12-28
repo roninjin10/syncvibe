@@ -13,7 +13,7 @@ function canonical(v) {
         .sort()
         .map((k) => [k, canonical(v[k])]),
     );
-  return v;
+  return v === 0 ? 0 : v;
 }
 const bytes = (v) => JSON.stringify(canonical(v));
 export function merge(a, b) {
@@ -186,7 +186,7 @@ export function replica(
       fresh.set(id, p);
     }
     if (!fresh.size) return;
-    if (!replay) store?.append([...fresh.values()]);
+    if (!replay) store?.append(structuredClone([...fresh.values()]));
     for (const [id, p] of fresh) {
       index.set(id, p);
       const [kind, key] = unpack(p);
@@ -243,7 +243,7 @@ export function replica(
       op,
     };
     receive([packet], false, true);
-    return structuredClone(packet);
+    return structuredClone(index.get(dot(packet)));
   }
   return {
     apply,
@@ -267,14 +267,15 @@ export function replica(
         ).pipe(Effect.andThen(Effect.never)),
       ),
     subscribe(f) {
-      listeners.add(f);
+      const listener = (value) => f(value);
+      listeners.add(listener);
       try {
-        f(read());
+        listener(read());
       } catch (error) {
-        listeners.delete(f);
+        listeners.delete(listener);
         throw error;
       }
-      return () => listeners.delete(f);
+      return () => listeners.delete(listener);
     },
   };
 }

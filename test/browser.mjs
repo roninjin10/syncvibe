@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 fs.mkdirSync("docs/evidence", { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
@@ -96,6 +97,30 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await a.getByRole("button", { name: "Remove label " + longLabel }).click();
   assert.equal(await b.getByText(longLabel, { exact: false }).count(), 0);
+  const dir = fs.mkdtempSync("syncvibe-browser-");
+  try {
+    const file = dir + "/cart.sync";
+    fs.writeFileSync(
+      file,
+      [
+        "document Cart {",
+        "  quantities: counter",
+        "}",
+        "mutation increase(by: number) on Cart {",
+        '  return inc("quantities", by)',
+        "}",
+        "",
+      ].join("\n"),
+    );
+    execFileSync(process.execPath, ["bin/syncvibe.mjs", "build", file]);
+    await page.goto(new URL("../dist/" + file + ".html", import.meta.url).href);
+    assert.equal(await panes.locator("pre").count(), 2);
+    await enter(a, "Title", JSON.stringify({ _tag: "inc$quantities", value: 3 }));
+    assert.deepEqual(await snapshots(), [{ quantities: 3 }, { quantities: 3 }]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync("dist/" + dir, { recursive: true, force: true });
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

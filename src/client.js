@@ -7,8 +7,23 @@ export function mount(app) {
     $("h1").textContent = "No document in this module";
     return;
   }
-  const issue = name === "Issue" && app.vote && app.assign,
-    cart = name === "Cart" && app.increase;
+  const spec = app[name + "Spec"];
+  const hasHelpers = (...keys) =>
+    keys.every((key) => typeof app[key] === "function");
+  const issue =
+    name === "Issue" &&
+    spec.title === "lww" &&
+    spec.status === "lww" &&
+    spec.votes === "counter" &&
+    spec.labels === "orSet" &&
+    spec.assignee === "mvRegister" &&
+    hasHelpers("rename", "move", "vote", "label", "unlabel", "assign", "display");
+  const cart =
+    name === "Cart" &&
+    spec.coupon === "lww" &&
+    spec.quantities === "counter" &&
+    spec.items === "orSet" &&
+    hasHelpers("discount", "increase", "addItem", "removeItem");
   const open = app["open" + name],
     peers = ["A", "B"].map((id) => ({ id, db: open(id), online: true }));
   const [a, b] = peers;

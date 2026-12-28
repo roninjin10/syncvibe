@@ -15,6 +15,26 @@ const a = openIssue("offline");
 a.apply(vote(3));
 a.apply(rename("optimistic"));
 const sent = a.history();
+const validate = () => false;
+const restricted = openIssue("restricted", { validate });
+assert.throws(() => restricted.apply(vote(1)), /Invalid packet/);
+assert.throws(() => restricted.receive(sent), /Invalid packet/);
+assert.deepEqual(restricted.history(), []);
+assert.throws(
+  () =>
+    openIssue("replay", {
+      validate,
+      store: { load: () => sent, append: assert.fail },
+    }),
+  /Invalid packet/,
+);
+const allowed = openIssue("allowed", { validate: () => true });
+allowed.apply(vote(1));
+assert.equal(allowed.read().votes, 1);
+assert.throws(
+  () => allowed.apply({ _tag: "set$status", value: "bogus" }),
+  /Invalid packet/,
+);
 assert.deepEqual(await Effect.runPromise(exchange(sent)), sent);
 assert.deepEqual(await Effect.runPromise(exchange([])), sent);
 const b = openIssue("connected");

@@ -194,9 +194,11 @@ export function lower({ source }) {
         JSON.stringify(spec) +
         "; export function open" +
         n +
-        "(node: string, options: " +
+        "(node: string, {validate, ...options}: " +
         n +
-        "Options = {}) { return make" +
+        "Options = {}) { const isPacket = Schema.is(" +
+        n +
+        "Packet); return make" +
         n +
         "<" +
         n +
@@ -204,9 +206,7 @@ export function lower({ source }) {
         n +
         "Op>(" +
         n +
-        "Spec,node,{...options,validate:Schema.is(" +
-        n +
-        "Packet)}) }",
+        "Spec,node,{...options,validate: (p) => isPacket(p) && (!validate || validate(p))}) }",
     );
   }
   for (const { kind, name, i, end } of forms) {
