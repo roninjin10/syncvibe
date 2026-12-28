@@ -20,6 +20,6 @@ A passing campaign covers its generated cases. Keep the protocol assumptions in 
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- A counter cannot be overwritten with a set operation. The compiler reports `SY1003`. [Test](test/docs.test.mjs#L23)
+- A counter cannot be overwritten with a set operation. The compiler reports `SY1003`. [Test](https://github.com/roninjin10/syncvibe/blob/main/test/docs.test.mjs#L23)
 <!-- tests 88635b483705bed3ad07ce4a2257a763c5a415581cc0fab520b7118fbfb3abb4 -->
 <!-- /smithers:examples -->

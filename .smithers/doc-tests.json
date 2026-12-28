@@ -1,4 +1,5 @@
 {
+  "$repository": "roninjin10/syncvibe",
   "README.md": [
     "test/docs.test.mjs"
   ],
