@@ -16,17 +16,16 @@ function mask(source) {
     source,
   );
   const chars = source.split(""),
-    templates = [];
-  let depth = 0;
+    templates = [],
+    parens = [];
+  let depth = 0,
+    previous,
+    operand = false,
+    newline = false;
   for (let token; (token = scanner.scan()) !== ts.SyntaxKind.EndOfFileToken;) {
     const k = ts.SyntaxKind;
-    // A slash in expression position can introduce a regex containing braces.
-    if (
-      token === k.SlashToken &&
-      /(?:^|=>|[=(:,!&|?;\[]|\breturn)\s*$/.test(
-        source.slice(0, scanner.getTokenPos()),
-      )
-    )
+    // A slash divides after an operand. Elsewhere it opens a regex, as in /=/.
+    if (!operand && (token === k.SlashToken || token === k.SlashEqualsToken))
       token = scanner.reScanSlashToken();
     if (token === k.OpenBraceToken) depth++;
     if (token === k.CloseBraceToken) {
@@ -37,6 +36,64 @@ function mask(source) {
     }
     if (token === k.TemplateHead || token === k.TemplateMiddle)
       templates.push(depth);
+    if (token >= k.FirstTriviaToken && token <= k.LastTriviaToken) {
+      newline ||= scanner.hasPrecedingLineBreak();
+    } else {
+      // Any keyword can name a property: o.in / 2, o?.if(1) / 2.
+      const kind =
+        (previous === k.DotToken || previous === k.QuestionDotToken) &&
+        token >= k.FirstKeyword &&
+        token <= k.LastKeyword
+          ? k.Identifier
+          : token;
+      if (kind === k.OpenParenToken)
+        parens.push(
+          [k.IfKeyword, k.ForKeyword, k.WhileKeyword, k.WithKeyword].includes(
+            previous,
+          ),
+        );
+      if (kind === k.CloseParenToken) {
+        // The closing parenthesis of a control header introduces a statement.
+        operand = !parens.pop();
+      } else if (kind === k.ExclamationToken) {
+        // Non-null `!` follows an operand on the same line; otherwise negation.
+        operand = operand && !newline;
+      } else if (kind === k.OfKeyword) {
+        // `x of /re/` is a loop operator; `of / 2` uses an ordinary name.
+        operand = !operand;
+      } else {
+        operand =
+          // Contextual keywords are names, except await and yield in modules.
+          (kind > k.LastReservedWord &&
+            kind <= k.LastKeyword &&
+            kind !== k.AwaitKeyword &&
+            kind !== k.YieldKeyword) ||
+          [
+            k.Identifier,
+            k.PrivateIdentifier,
+            k.NumericLiteral,
+            k.BigIntLiteral,
+            k.StringLiteral,
+            k.RegularExpressionLiteral,
+            k.NoSubstitutionTemplateLiteral,
+            k.TemplateTail,
+            k.CloseBracketToken,
+            // Block or object is ambiguous without a parse; keep division.
+            k.CloseBraceToken,
+            // Only the postfix forms can precede a slash.
+            k.PlusPlusToken,
+            k.MinusMinusToken,
+            k.ThisKeyword,
+            k.SuperKeyword,
+            k.NullKeyword,
+            k.TrueKeyword,
+            k.FalseKeyword,
+          ].includes(kind);
+      }
+      // Keep `for` across `for await (` so its parens count as a header.
+      if (kind !== k.AwaitKeyword || previous !== k.ForKeyword) previous = kind;
+      newline = false;
+    }
     if (
       [
         k.RegularExpressionLiteral,
