@@ -7,8 +7,26 @@ const verbs = {
   immutable: ["init"],
 };
 const id = "[A-Za-z_][A-Za-z_0-9]*";
+// A slash after } can start a statement or divide an object. After >
+// it can follow a comparison or a type assertion. Ask the TypeScript
+// parser once per source, and only if we encounter an ambiguous slash.
+function regexOffsets(source) {
+  const file = ts.createSourceFile("input.ts", source, ts.ScriptTarget.Latest);
+  const offsets = new Set();
+  const pending = [file];
+  while (pending.length) {
+    const node = pending.pop();
+    if (ts.isRegularExpressionLiteral(node)) offsets.add(node.getStart(file));
+    else ts.forEachChild(node, (child) => {
+      pending.push(child);
+    });
+  }
+  return offsets;
+}
+
 // Keep the scanner's UTF-16 offsets. Ignore braces and keywords inside trivia.
 function mask(source) {
+  let regexes;
   const scanner = ts.createScanner(
     ts.ScriptTarget.Latest,
     false,
@@ -25,8 +43,13 @@ function mask(source) {
   for (let token; (token = scanner.scan()) !== ts.SyntaxKind.EndOfFileToken;) {
     const k = ts.SyntaxKind;
     // A slash divides after an operand. Elsewhere it opens a regex, as in /=/.
-    if (!operand && (token === k.SlashToken || token === k.SlashEqualsToken))
-      token = scanner.reScanSlashToken();
+    if (token === k.SlashToken || token === k.SlashEqualsToken) {
+      const ambiguous = previous === k.CloseBraceToken || previous === k.GreaterThanToken;
+      const startsRegex = ambiguous
+        ? (regexes ??= regexOffsets(source)).has(scanner.getTokenPos())
+        : !operand;
+      if (startsRegex) token = scanner.reScanSlashToken();
+    }
     if (token === k.OpenBraceToken) depth++;
     if (token === k.CloseBraceToken) {
       if (templates.at(-1) === depth) {
